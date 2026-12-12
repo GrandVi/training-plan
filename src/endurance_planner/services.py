@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from endurance_planner import adapt as adapt_lib
 from endurance_planner import amend as amend_lib
 from endurance_planner import history as history_lib
-from endurance_planner import planner, validation
+from endurance_planner import planner, validation, vertical
 from endurance_planner import replan as replan_lib
 from endurance_planner import review as review_lib
 from endurance_planner.export import intervals_icu
@@ -65,6 +65,7 @@ from endurance_planner.models.plan import (
 from endurance_planner.models.profile import Profile
 from endurance_planner.profile_tools import zone_report
 from endurance_planner.rules import DEFAULT_SCOPE
+from endurance_planner.specificity import GOAL_SPECS
 from endurance_planner.strength import exercise_lines
 from endurance_planner.thresholds import resolve_thresholds
 from endurance_planner.units import format_clock
@@ -123,6 +124,7 @@ class SessionView(BaseModel):
     pinned: bool
     amendment_id: str | None
     source: str | None = None  # "actual": a completed activity (plan adapt)
+    ascent_m: int | None = None  # target ascent of a long session (vertical gain)
 
     @classmethod
     def of(cls, session: Session) -> "SessionView":
@@ -142,6 +144,7 @@ class SessionView(BaseModel):
             pinned=session.pinned,
             amendment_id=session.amendment_id,
             source=session.source,
+            ascent_m=session.ascent_m,
         )
 
 
@@ -246,6 +249,9 @@ class GoalView(BaseModel):
     date: dt.date
     type: str
     priority: Priority
+    race_if: float | None = None  # typical intensity factor of the race (specificity.py)
+    elevation_m: float | None = None
+    ascent_per_hour: float | None = None  # race ascent per hour (vertical gain targets)
 
 
 class PlanOverview(BaseModel):
@@ -544,7 +550,15 @@ def _session_lines(blocks: Sequence[Step | Repeat], depth: int = 0) -> list[Step
 
 def _goals(plan_or_profile: Plan | Profile) -> list[GoalView]:
     return [
-        GoalView(name=g.name, date=g.date, type=g.type.value, priority=g.priority)
+        GoalView(
+            name=g.name,
+            date=g.date,
+            type=g.type.value,
+            priority=g.priority,
+            race_if=GOAL_SPECS[g.type].race_if,
+            elevation_m=g.target.elevation_m,
+            ascent_per_hour=vertical.race_rate(g),
+        )
         for g in plan_or_profile.goals
     ]
 

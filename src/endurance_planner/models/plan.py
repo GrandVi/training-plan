@@ -150,6 +150,8 @@ class Session(BaseModel):
     amendment_id: str | None = None  # amendment that produced this session
     # F8. "actual": what was done (plan adapt), not a planned session; not written if unset.
     source: str | None = Field(None, exclude_if=_unset)
+    # F9. Target ascent of a long session (meters); not written if unset.
+    ascent_m: int | None = Field(None, ge=0, exclude_if=_unset)
 
     @property
     def actual(self) -> bool:

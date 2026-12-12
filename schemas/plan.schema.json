@@ -509,7 +509,10 @@
         "run_half_marathon",
         "mtb_xc",
         "mtb_marathon",
-        "ultra_endurance"
+        "ultra_endurance",
+        "run_marathon",
+        "trail_run",
+        "gran_fondo"
       ],
       "title": "GoalType",
       "type": "string"
@@ -822,6 +825,19 @@
           ],
           "default": null,
           "title": "Source"
+        },
+        "ascent_m": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ascent M"
         },
         "duration_s": {
           "readOnly": true,

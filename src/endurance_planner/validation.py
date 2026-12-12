@@ -61,6 +61,7 @@ from endurance_planner.strength import (
     TEMPLATES as STRENGTH_TEMPLATES,
 )
 from endurance_planner.templates import progress_rung
+from endurance_planner.vertical import vertical_issues
 from endurance_planner.zones import ZoneSet, zone_set
 
 WEEKDAYS = list(Weekday)
@@ -704,6 +705,7 @@ def validate_plan(plan: Plan, profile: Profile, today: dt.date | None = None) ->
         *_check_ladders(plan),
         *_check_amendments(plan),
         *_check_strength(plan, profile),
+        *vertical_issues(plan.weeks, profile, plan.goals),
         *_check_targets(plan),
     ]
 

@@ -346,7 +346,7 @@ async function showWeek(index) {
         ),
         icon(session.sport),
         h("span", { class: "name" }, h("span", { class: "sr-only", text: `${SPORT[session.sport]}: ` }), session.name, badges),
-        h("span", { class: "meta", text: `${formatDuration(session.duration_s)} · ${Math.round(session.tss)} TSS · ${words(session.intent)}` }),
+        h("span", { class: "meta", text: `${formatDuration(session.duration_s)} · ${Math.round(session.tss)} TSS · ${words(session.intent)}${session.ascent_m ? ` · ↑ ${session.ascent_m} m` : ""}` }),
       ),
     );
   });
@@ -514,6 +514,7 @@ async function showSession(date) {
       h("span", { text: formatDuration(session.duration_s) }),
       h("span", { text: `${Math.round(session.tss)} TSS` }),
       h("span", { text: words(session.intent) }),
+      session.ascent_m ? h("span", { text: `↑ ${session.ascent_m} m target ascent` }) : null,
     ),
     session.pinned ? h("p", { class: "note", text: `Changed by amendment ${session.amendment_id}: replans keep it as it is.` }) : null,
     h("h2", { text: "Steps" }),

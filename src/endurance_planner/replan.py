@@ -35,6 +35,7 @@ from endurance_planner.templates import progress_rung
 from endurance_planner.thresholds import resolve_thresholds
 from endurance_planner.units import format_duration
 from endurance_planner.validation import validate_plan
+from endurance_planner.vertical import plan_ascent
 
 ReasonOf = Callable[[dt.date], str | None]
 
@@ -412,6 +413,7 @@ def replan_plan(
         built = _build(scheduler, sk, weeks, pins, _originals(plan, sk.start), today)
         weeks.append(_keep_planned(plan, built))
     weeks += plan.weeks[last + 1 :] if last_week is not None else []
+    weeks = plan_ascent(weeks, effective, first, last)
     # Strength goes in after the endurance sessions. The week before the first rebuilt one is
     # redone too when it is not over: its last days depend on the rebuilt week's first ones.
     low = (

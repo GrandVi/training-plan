@@ -38,9 +38,23 @@ DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 MINUTES = [30, 45, 60, 90, 120, 180, 240, 360]
 
 
-def random_profile(seed: int) -> Profile:
+# Goal types drawn by default: those of M1-M7, so that each seed keeps the profile the
+# regression fixtures were made with. The goal types added later are drawn by the property
+# tests of tests/test_goal_types.py (goal_types=ALL_GOAL_TYPES).
+LEGACY_GOAL_TYPES = [
+    GoalType.RUN_5K,
+    GoalType.RUN_10K,
+    GoalType.RUN_HALF_MARATHON,
+    GoalType.MTB_XC,
+    GoalType.MTB_MARATHON,
+    GoalType.ULTRA_ENDURANCE,
+]
+ALL_GOAL_TYPES = list(GOAL_SPECS)
+
+
+def random_profile(seed: int, goal_types: list[GoalType] | None = None) -> Profile:
     rng = random.Random(seed)
-    goal_type = rng.choice(list(GOAL_SPECS))
+    goal_type = rng.choice(goal_types or LEGACY_GOAL_TYPES)
     fixed = GOAL_SPORT.get(goal_type)
     goal_sport = fixed.value if fixed else rng.choice(["bike", "run"])
     sports = rng.choice([["bike", "run"]] * 3 + [[goal_sport]])

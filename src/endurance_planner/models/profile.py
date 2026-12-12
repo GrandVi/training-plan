@@ -58,6 +58,9 @@ GOAL_SPORT: dict[GoalType, Sport] = {
     GoalType.RUN_HALF_MARATHON: Sport.RUN,
     GoalType.MTB_XC: Sport.BIKE,
     GoalType.MTB_MARATHON: Sport.BIKE,
+    GoalType.RUN_MARATHON: Sport.RUN,
+    GoalType.TRAIL_RUN: Sport.RUN,
+    GoalType.GRAN_FONDO: Sport.BIKE,
 }
 
 
@@ -441,6 +444,10 @@ class Preferences(_Strict):
     max_hard_sessions_per_week: int = Field(2, ge=1, le=3)
     limits: Limits = Field(default_factory=Limits)
     adaptation: Adaptation = Field(default_factory=Adaptation)
+    # Target ascent of long sessions for goals with target.elevation_m (F9): "auto" plans it
+    # for trail_run and gran_fondo, "on" also for mtb_marathon and ultra_endurance (plans made
+    # before F9 stay as they were), "off" never.
+    vertical_gain: Literal["auto", "on", "off"] = "auto"
 
 
 class Profile(_Strict):

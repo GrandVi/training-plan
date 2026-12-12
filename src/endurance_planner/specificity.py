@@ -27,6 +27,8 @@ class GoalSpec:
     back_to_back: bool = False  # second long day in build and peak (ultra)
     technical: bool = False  # one endurance ride per week is flagged as a skills session
     long_notes: str = ""  # practice notes attached to long sessions
+    race_if: float | None = None  # typical intensity factor of the race (race load estimate)
+    race_hours: float | None = None  # typical race duration, when target.duration_h is unset
 
     @property
     def race_pace_range(self) -> tuple[float, float]:
@@ -50,7 +52,10 @@ GOAL_DISTANCE_KM = {
     GoalType.RUN_5K: 5.0,
     GoalType.RUN_10K: 10.0,
     GoalType.RUN_HALF_MARATHON: 21.0975,
+    GoalType.RUN_MARATHON: 42.195,
 }
+
+TRAIL_NOTE = "Hilly route: power-hike the steep climbs, practice the descents. " + FUELING_NOTE
 
 _RUN_KEYS_10K: dict[Phase, Rotations] = {
     BASE: (("run_hills", "run_tempo"),),
@@ -72,6 +77,7 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         long_max_min={Sport.RUN: 80, Sport.BIKE: 180},
         recommended_hours=4,
         race_pace=1.07,
+        race_if=1.05,
     ),
     GoalType.RUN_10K: GoalSpec(
         min_weeks=8,
@@ -80,6 +86,7 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         long_max_min={Sport.RUN: 100, Sport.BIKE: 180},
         recommended_hours=5,
         race_pace=1.03,
+        race_if=1.00,
     ),
     GoalType.RUN_HALF_MARATHON: GoalSpec(
         min_weeks=10,
@@ -95,6 +102,7 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         recommended_hours=6,
         race_pace=0.98,
         quality_long=frozenset({BUILD, PEAK}),
+        race_if=0.95,
     ),
     GoalType.MTB_XC: GoalSpec(
         min_weeks=8,
@@ -115,6 +123,7 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         long_max_min={Sport.BIKE: 180, Sport.RUN: 75},
         recommended_hours=7,
         technical=True,
+        race_if=0.95,
     ),
     GoalType.MTB_MARATHON: GoalSpec(
         min_weeks=10,
@@ -131,6 +140,8 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         quality_long=frozenset({BUILD, PEAK}),
         technical=True,
         long_notes=FUELING_NOTE,
+        race_if=0.80,
+        race_hours=4.5,
     ),
     # Ultra: durability first. One key session a week (tempo / sweet spot, no VO2max block),
     # back-to-back long days in build and peak, fueling practice on every long session.
@@ -154,5 +165,70 @@ GOAL_SPECS: dict[GoalType, GoalSpec] = {
         phase_split=(0.50, 0.35, 0.15),
         back_to_back=True,
         long_notes=ULTRA_NOTE,
+        race_if=0.65,
+        race_hours=10.0,
+    ),
+    # Marathon: a longer base, threshold and marathon-pace work, long runs with a steady
+    # finish, a three-week taper.
+    GoalType.RUN_MARATHON: GoalSpec(
+        min_weeks=14,
+        taper_factors=(0.80, 0.65, 0.50),
+        keys={
+            Sport.RUN: {
+                BASE: (("run_hills", "run_tempo"),),
+                BUILD: (("run_tempo", "run_race_pace"), ("run_race_pace", "run_vo2max")),
+                PEAK: (("run_race_pace", "run_tempo"), ("run_tempo",)),
+            }
+        },
+        long_max_min={Sport.RUN: 180, Sport.BIKE: 180},
+        recommended_hours=7,
+        phase_split=(0.50, 0.30, 0.20),
+        race_pace=0.92,
+        quality_long=frozenset({BUILD, PEAK}),
+        long_notes=FUELING_NOTE,
+        race_if=0.85,
+    ),
+    # Trail: hills and threshold rather than a flat race pace, long runs on hilly ground
+    # (target ascent, see vertical.py).
+    GoalType.TRAIL_RUN: GoalSpec(
+        min_weeks=12,
+        taper_factors=(0.75, 0.55),
+        keys={
+            Sport.RUN: {
+                BASE: (("run_hills", "run_tempo"),),
+                BUILD: (("run_hills", "run_tempo"), ("run_vo2max", "run_hills")),
+                PEAK: (("run_tempo",), ("run_vo2max", "run_tempo")),
+            }
+        },
+        long_max_min={Sport.RUN: 240, Sport.BIKE: 180},
+        recommended_hours=8,
+        long_notes=TRAIL_NOTE,
+        race_if=0.75,
+        race_hours=4.0,
+    ),
+    # Gran fondo: long road event; sweet spot and threshold for sustained climbs, VO2max for
+    # the steep ones, long rides with tempo blocks.
+    GoalType.GRAN_FONDO: GoalSpec(
+        min_weeks=10,
+        taper_factors=(0.75, 0.55),
+        keys={
+            Sport.BIKE: {
+                BASE: (("bike_sweet_spot", "bike_tempo"),),
+                BUILD: (("bike_threshold", "bike_sweet_spot"), ("bike_vo2max", "bike_over_unders")),
+                PEAK: (("bike_over_unders", "bike_threshold"), ("bike_vo2max",)),
+            }
+        },
+        long_max_min={Sport.BIKE: 330, Sport.RUN: 75},
+        recommended_hours=8,
+        quality_long=frozenset({BUILD, PEAK}),
+        long_notes=FUELING_NOTE,
+        race_if=0.75,
+        race_hours=5.0,
     ),
 }
+# Goal types whose long sessions carry a target ascent when target.elevation_m is set;
+# preferences.vertical_gain "auto" plans it for AUTO_VERTICAL_GOALS only (see vertical.py).
+VERTICAL_GOALS = frozenset(
+    {GoalType.TRAIL_RUN, GoalType.MTB_MARATHON, GoalType.ULTRA_ENDURANCE, GoalType.GRAN_FONDO}
+)
+AUTO_VERTICAL_GOALS = frozenset({GoalType.TRAIL_RUN, GoalType.GRAN_FONDO})

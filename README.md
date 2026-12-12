@@ -11,8 +11,9 @@ structured workouts.
 - Optional strength sessions (sets x reps at a target reps in reserve), placed around the
   endurance work and adapted to the equipment available each day.
 
-Supported goals: `run_5k`, `run_10k`, `run_half_marathon`, `mtb_xc`, `mtb_marathon`,
-`ultra_endurance` (bike or run).
+Supported goals: `run_5k`, `run_10k`, `run_half_marathon`, `run_marathon`, `trail_run`,
+`mtb_xc`, `mtb_marathon`, `gran_fondo`, `ultra_endurance` (bike or run). Long sessions of
+trail, gran fondo, MTB marathon and ultra goals can carry a target ascent (vertical gain).
 
 ## Quick start
 
@@ -177,6 +178,23 @@ Editors using the YAML language server (VS Code YAML extension, Neovim, JetBrain
 validate the file and complete its keys while you type. `profile init` writes this line with
 the schema's URL on GitHub; to work offline or to match an older installed version, run
 `endurance-planner profile schema -o profile.schema.json` and point the line at that file.
+
+### Vertical gain
+
+For `trail_run` and `gran_fondo` goals with `target.elevation_m` (and, with
+`preferences.vertical_gain: on`, for `mtb_marathon` and `ultra_endurance` too), every long
+session of the goal's sport gets a target ascent (`Session.ascent_m`), also written in its
+notes and so in the intervals.icu description (the workout text has no elevation field):
+
+    goals:
+      - {name: "Trail des Crêtes", date: 2027-04-25, type: trail_run,
+         target: {duration_h: 4, elevation_m: 2000}}     # 500 m per hour of race
+
+The race's ascent per hour is `elevation_m / duration_h` (or the goal type's typical duration).
+The rate of the long sessions starts at half of it and grows like the long session; the week's
+highest ascent grows under the same caps as the longest session. `vertical_gain_gap` warns
+when the peak long session stays under 70% of the race's rate. Shortening a long session with
+`plan amend` scales its ascent.
 
 ## Changing a plan in progress
 
@@ -559,11 +577,30 @@ provides.
 | Amendments | Pinned sessions match the amendment log; no catch-up; unpinned sessions yield; safety caps always apply (see "Changing a plan in progress") | `rules.py` |
 | Run impact | Run TSS x 1.25 (x 1.40 with injury notes) for ramp limits only; no hard or long run on consecutive days; run frequency cap | `limits`, `swap_rules.max_runs_per_week` |
 | Taper (Mujika & Padilla; Bosquet et al.) | Volume x 0.60 for one week (5k, 10k, XC) or x 0.75 then x 0.55 (half, MTB marathon, ultra); intensity kept with short openers | `specificity.py` |
-| Specificity | 10k: threshold, race-pace and VO2max runs, bike as support. MTB: threshold, VO2max, punches, race starts, skills rides. Ultra: one key a week, back-to-back long days, fueling notes, no VO2max block | `specificity.py` |
+| Specificity | 10k: threshold, race-pace and VO2max runs, bike as support. MTB: threshold, VO2max, punches, race starts, skills rides. Ultra: one key a week, back-to-back long days, fueling notes, no VO2max block. Marathon: longer base (50%), threshold and marathon-pace work, long runs with a steady finish. Trail: hills and threshold rather than a flat race pace. Gran fondo: sweet spot and threshold for sustained climbs, VO2max for steep ones, long rides with tempo blocks | `specificity.py` |
+| Vertical gain | Long sessions of a goal with `elevation_m` climb at a rate (m/h) starting at 50% of the race's ascent per hour and growing +10% per loading week up to it; the week's highest ascent grows like the longest session (+10% or +100 m over the last 4 weeks' peak); recovery and taper weeks climb no more, and no faster, than the week before. Warning `vertical_gain_gap` below 70% of the race's rate at the peak. Load stays duration x IF (no grade adjustment) | `rules.ASCENT_*`, `preferences.vertical_gain` |
 | Individual anchors | Coggan power zones, Daniels-style pace zones, Friel LTHR zones, or custom zones | `thresholds.zone_models` |
 
 Each interval template carries its phases, progression ladder, prerequisites and a one-line
 physiological rationale; each session carries a `rationale` ("why this session, why now").
+
+### Goal types (data in `specificity.py`)
+
+| Goal | Shortest plan | Taper (weekly volume vs pre-taper; last = race week) | Long-session ceiling | Recommended peak hours | Race IF | Why |
+|---|---|---|---|---|---|---|
+| `run_5k` | 6 weeks | 0.60 | run 80 min | 4 | 1.05 | Short race: VO2max and 800s, a one-week taper keeps the sharpness |
+| `run_10k` | 8 weeks | 0.60 | run 100 min | 5 | 1.00 | Threshold and race pace around 103% of threshold speed |
+| `run_half_marathon` | 10 weeks | 0.75, 0.55 | run 130 min | 6 | 0.95 | Tempo and race pace (98%); long runs with a steady finish |
+| `run_marathon` | 14 weeks | 0.80, 0.65, 0.50 | run 180 min | 7 | 0.85 | Three-week taper (Mujika & Padilla); long runs capped at 3 h, beyond which recovery cost outweighs the gain; marathon pace about 92% of threshold speed |
+| `trail_run` | 12 weeks | 0.75, 0.55 | run 240 min | 8 | 0.75 | Hills and threshold, no flat race pace; long runs up to 4 h on hilly ground (target ascent; typical race 4 h when `duration_h` is not set) |
+| `mtb_xc` | 8 weeks | 0.60 | bike 180 min | 7 | 0.95 | Short, very intense race: VO2max, punches, race starts |
+| `mtb_marathon` | 10 weeks | 0.75, 0.55 | bike 300 min | 9 | 0.80 | Threshold and sweet spot, long rides with tempo blocks (typical race 4.5 h) |
+| `gran_fondo` | 10 weeks | 0.75, 0.55 | bike 330 min | 8 | 0.75 | Sustained climbs: sweet spot and threshold; long rides up to 5.5 h (typical race 5 h) |
+| `ultra_endurance` | 12 weeks | 0.75, 0.55 | bike 360 / run 180 min | 10 | 0.65 | Durability first: back-to-back long days, one key a week (typical race 10 h) |
+
+Race IF is the typical intensity factor of the race (TrainingPeaks-style ranges); it is
+returned by the API with each goal as data and does not change the plan. The long-session
+ceiling is further limited to 80% of `target.duration_h` when it is set.
 
 ### Load model
 
@@ -668,7 +705,10 @@ Zwift / FIT files are not generated here: intervals.icu can export them from the
   not as a quota.
 - Key sessions must fit the minutes of their day. With 60 min on trainer days the ladders
   stop early; the plan says so (`key_sessions_capped_by_day`).
-- Running power and elevation are ignored; `goal.target.elevation_m` is informative only.
+- Running power is ignored. Elevation is a target of long sessions (vertical gain), not a load:
+  climbing does not change the planned TSS, and actual ascent is not read back from
+  intervals.icu. With the default `vertical_gain: auto`, MTB marathon and ultra goals keep
+  `elevation_m` informative (set `vertical_gain: on` to plan their ascent).
 - Nutrition is limited to short practice notes on long sessions.
 
 ## Assumptions
@@ -801,6 +841,20 @@ Plan adapt (F8):
   one is enough while it is in the future, so adapting again does not ease another session.
 - UNVERIFIED: the calendar categories `SICK`, `INJURED`, `HOLIDAY` (read with
   `start_date_local` and `end_date_local`); wellness names listed under F7.
+
+Goal types and vertical gain (F9):
+- `preferences.vertical_gain` defaults to `auto`: target ascents for the new `trail_run` and
+  `gran_fondo` goals only, so that plans of `mtb_marathon` and `ultra_endurance` goals made
+  before (whose `elevation_m` was informative) stay identical; `on` adds them, `off` never.
+- Without `target.duration_h`, the race's ascent per hour uses the goal type's typical race
+  duration (trail 4 h, MTB marathon 4.5 h, gran fondo 5 h, ultra 10 h).
+- Ascent targets are rounded down to 10 m; the ascent always allowed is a starting long
+  session (40 min of running, 90 min of riding) at half the race's rate, or 100 m more than
+  the last 4 weeks' highest.
+- Done days (plan adapt) have no target ascent; the history uses the ascent planned for them.
+- Pinned (amended) long sessions keep their ascent, scaled with their new duration.
+- The new goal types are drawn by their own property test; `random_profile` keeps drawing the
+  six earlier types by default, so the regression fixtures keep their profiles.
 
 Tooling:
 - `mypy` checks against the running interpreter (no pinned `python_version`); `ruff` targets 3.11.
@@ -978,6 +1032,7 @@ strength feature, so a change of behaviour shows up as a failing test. Layout:
       swap.py          validation.py            adapt.py        plan adapt
       strength.py      exercise library, strength ladders, placement of strength sessions
       history.py       activities and wellness from intervals.icu (parse, merge)
+      vertical.py      target ascent of long sessions (vertical gain)
       review.py        planned vs actual per week (Markdown, CSV)
       replan.py        rebuild a running plan   amend.py        amendments (pure functions)
       export/          json_io (plan files), markdown (+ CSV), intervals_icu

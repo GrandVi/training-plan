@@ -467,7 +467,10 @@
         "run_half_marathon",
         "mtb_xc",
         "mtb_marathon",
-        "ultra_endurance"
+        "ultra_endurance",
+        "run_marathon",
+        "trail_run",
+        "gran_fondo"
       ],
       "title": "GoalType",
       "type": "string"
@@ -574,6 +577,16 @@
         },
         "adaptation": {
           "$ref": "#/$defs/Adaptation"
+        },
+        "vertical_gain": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ],
+          "title": "Vertical Gain",
+          "type": "string"
         }
       },
       "title": "Preferences",

@@ -163,6 +163,17 @@ READINESS_TSB = -25.0
 CALENDAR_OFF_CATEGORIES = ("SICK", "INJURED", "HOLIDAY")
 
 
+# --- vertical gain (F9) -------------------------------------------------------------------
+# Long sessions of a goal with target.elevation_m carry a target ascent: its rate (m per hour)
+# starts at ASCENT_START_SHARE of the race's ascent per hour and grows like the long session
+# (limits.max_long_session_increase per loading week) up to the race's rate; the ascent of a
+# week's longest climb grows like the longest session (same ramp, ASCENT_STEP_M always
+# allowed). Below VERTICAL_GAP_SHARE of the race's rate at its peak, a warning is issued.
+ASCENT_START_SHARE = 0.50
+ASCENT_STEP_M = 100
+VERTICAL_GAP_SHARE = 0.70
+
+
 def planned_version(week: Week) -> Week:
     """The week as planned: the sessions replaced by what was done, and the planned rest."""
     sessions = [*week.planned_sessions, *(s for s in week.sessions if not s.actual)]

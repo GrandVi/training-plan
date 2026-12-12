@@ -15,6 +15,7 @@ from endurance_planner.strength import StrengthPlanner
 from endurance_planner.targets import resolve_plan
 from endurance_planner.thresholds import resolve_thresholds
 from endurance_planner.validation import assert_valid
+from endurance_planner.vertical import plan_ascent
 
 
 def _feasibility_warnings(profile: Profile, weeks: list[Week]) -> list[Issue]:
@@ -99,6 +100,7 @@ def generate_plan(profile: Profile, today: dt.date, start: dt.date | None = None
     weeks: list[Week] = []
     for week in skeleton:
         weeks.append(scheduler.build_week(week, weeks))
+    weeks = plan_ascent(weeks, profile)
     strength = StrengthPlanner(profile, profile.goals)
     weeks = strength.place(weeks)
 

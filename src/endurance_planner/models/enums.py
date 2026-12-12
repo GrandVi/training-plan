@@ -31,6 +31,9 @@ class GoalType(StrEnum):
     MTB_XC = "mtb_xc"
     MTB_MARATHON = "mtb_marathon"
     ULTRA_ENDURANCE = "ultra_endurance"
+    RUN_MARATHON = "run_marathon"
+    TRAIL_RUN = "trail_run"
+    GRAN_FONDO = "gran_fondo"
 
 
 class Priority(StrEnum):

@@ -88,6 +88,7 @@ from endurance_planner.templates import (
     rung_label,
 )
 from endurance_planner.thresholds import ResolvedThresholds, resolve_thresholds
+from endurance_planner.vertical import rescale
 from endurance_planner.zones import zone_set
 
 EASY_NAMES = {
@@ -396,6 +397,7 @@ def amended_session(
             and session.duration_s >= KEY_COMPLETED_SHARE * planned_s
         )
         rung = planned if completed else None
+    session = rescale(session, original.duration_s)  # a target ascent follows the duration
     note = f"Amended on {today}: {edit.describe()}."
     session = session.model_copy(
         update={
